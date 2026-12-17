@@ -38,6 +38,16 @@ note the map, network, duration, winner on both clients and any stalls.
 | No disconnects or desyncs, clean relaunch | Untested | |"""
 
 
+# Release builds omit the stall_watch source filename and log stall reports at INFO.
+STALL_HEADLINES = (
+    "main thread made no progress for ",
+    "main thread still made no progress after ",
+    "the stall watch itself last ran ",
+    "the async thread's main task made no progress for ",
+    "the async runtime's worker tasks made no progress for ",
+)
+
+
 def redactor(prefix: Optional[Path]) -> Callable[[str], str]:
     patterns = []
     paths = ((prefix, "WINEPREFIX"), (Path.home(), "HOME"))
@@ -106,27 +116,33 @@ def summarize_log(path: Optional[Path], game: bool, redact: Callable[[str], str]
     try:
         for line in log_lines(path):
             lower = line.lower()
-            error = re.search(r"\berror\b", lower)
-            warning = re.search(r"\bwarn(?:ing)?\b", lower)
-            if error or (game and warning):
+            error = "<error>" in lower or "[error]" in lower or line.startswith("ERROR ")
+            warning = "<warning>" in lower or "[warn]" in lower or line.startswith(("WARN ", "WARNING "))
+            if error or warning:
                 recent.append(line)
             if game:
                 if "[session_start]" in lower:
                     result["session_start"] = line
                 if re.search(r"\bwine(?:\s+version|[: =-]+(?:wine-)?\d)", lower):
                     result["wine"] = line
-                if re.search(r"renderer|dx9|d3d9|dxvk", lower):
+                if (
+                    "startup (ms since process creation)" not in lower
+                    and "createfilew for" not in lower
+                    and re.search(r"renderer|dx9|d3d9|dxvk|dxgi|swap[ -]?chain|machine: gpu", lower)
+                ):
                     renderer.append(line)
                 if "forge: game started" in lower:
                     starts += 1
-                if warning and "stall_watch" in lower:
+                if (warning and "stall_watch" in lower) or any(h in lower for h in STALL_HEADLINES):
                     stalls += 1
             else:
+                if re.search(r"<system>\s+version:", lower):
+                    result["version"] = line
                 if "system:" in lower:
                     result["system"] = line
                 if re.search(r"\bwine\b", lower) and not warning:
                     result["wine"] = line
-                if re.search(r"\bgpus?\b", lower):
+                if re.search(r"\bgpus?:", lower):
                     result["gpu"] = line
                 if (warning or error) and "updat" in lower:
                     updates.append(line)

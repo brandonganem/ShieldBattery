@@ -102,6 +102,81 @@ class FormatTest(unittest.TestCase):
 
 
 class DiagnosticsTest(unittest.TestCase):
+    def summarize(self, lines, game=False):
+        with patch.object(diagnostics, "log_lines", return_value=lines):
+            return diagnostics.summarize_log(Path("test.log"), game, str)
+
+    def test_app_gpu_and_version_are_not_overwritten_by_debug_messages(self):
+        prefix = "[2026-12-17T19:41:19.652Z]\t"
+        version = prefix + "<system>\tVersion: 12.5.5"
+        gpu = prefix + "<info>\tGPUs: vendor 0x10de device 0x2206 driver 35.0.19.9999"
+        log = self.summarize([
+            version, gpu,
+            prefix + '<debug>\tPreferring the high-performance GPU for StarCraft (was "")',
+            prefix + "<debug>\tDriver version: 35.0.19.9999",
+        ])
+        self.assertEqual(log["gpu"], gpu)
+        self.assertEqual(log["version"], version)
+
+    def test_renderer_keeps_last_ten_signals_without_startup_or_file_probes(self):
+        prefix = "[2026-12-17][19:41:23.385][<redacted>:0]"
+        signals = [prefix + "[INFO] " + message for message in (
+            "DXGI: under Wine, the DLL makes no DXGI factory until the game has made one",
+            "The game made its first DXGI factory (CreateDXGIFactory2)",
+            "Machine: GPU 0: NVIDIA GeForce RTX 3080 10GB",
+            "Game swap chain: rendering on NVIDIA GeForce RTX 3080 10GB",
+            "Swap-chain statistics unavailable",
+            "Renderer: software",
+            "DX9 enabled",
+            "D3D9 initialized",
+            "DXVK enabled",
+        )]
+        log = self.summarize([
+            "INFO Renderer: old", "INFO Renderer: current", *signals,
+            prefix + "[DEBUG] Startup (ms since process creation): injected 272.5, d3d9.dll@387.7",
+            prefix + "[DEBUG] CreateFileW for 'dxvk.conf' with params 80000000 3 3 1 failed with code 2",
+        ], game=True)
+        self.assertEqual(log["renderer"], ["INFO Renderer: current", *signals])
+
+    def test_recent_keeps_warning_and_error_headers_not_stack_traces(self):
+        app = "[2026-12-17T19:41:21.443Z]\t"
+        game = "[2026-12-17][19:41:23.385][<redacted>:0]"
+        for is_game, warning, error, info in (
+            (False, app + "<warning>\tUnhandled rejection in Renderer:",
+             app + "<error>\tRequest failed", app + "<info>\tError handling enabled"),
+            (True, game + "[WARN] Request retry", game + "[ERROR] Request failed",
+             game + "[INFO] No error reported"),
+        ):
+            with self.subTest(game=is_game):
+                log = self.summarize([
+                    warning, "Error", "at x (shieldbattery://app/dist/fetch.js:1:8554)",
+                    error, "Error: network failure", info,
+                ], game=is_game)
+                self.assertEqual(log["recent"], [warning, error])
+
+    def test_stall_reports_count_each_headline_once(self):
+        prefix = "[2026-12-17][19:41:23.385][<redacted>:0][INFO] "
+        headlines = [
+            "Main thread made no progress for 10 s. Stack of main thread 0x674: game.exe",
+            "Main thread made no progress for 5 s (stacks not logged again after 3 stalls)",
+            "Main thread still made no progress after 30 s; its stack is unchanged: 0x674",
+            "The stall watch itself last ran 4.5 s ago: the whole process was held up",
+            "The async thread's main task made no progress for 5 s.",
+            "The async runtime's worker tasks made no progress for 5 s.",
+            "The async thread's main task and The async runtime's worker tasks made no "
+            "progress for 5 s. (stacks not logged again after 3 such stalls)",
+        ]
+        log = self.summarize([
+            prefix + "Watching main thread 0x674 for stalls",
+            *(prefix + message for message in headlines),
+            prefix + "Stack of thread 0x123: game.exe",
+            prefix + "Main thread made progress again after about 31 s without any",
+            prefix + "The async thread's main task made progress again after about 6 s without any",
+            "[stall_watch.rs:305][WARN] Main thread made no progress for 10 s.",
+            "WARN stall_watch: timed out",
+        ], game=True)
+        self.assertEqual(log["stall_watch_warnings"], len(headlines) + 2)
+
     def test_short_usernames_preserve_paths_and_log_text(self):
         for user in ("wine", "home", "ed", "read"):
             with self.subTest(user=user), patch.dict(os.environ, {"USER": user, "LOGNAME": user}):
