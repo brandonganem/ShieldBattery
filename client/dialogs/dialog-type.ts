@@ -66,6 +66,7 @@ export enum DialogType {
   MatchmakingBanned = 'matchmakingBanned',
   NewsPostDeleteConfirmation = 'newsPostDeleteConfirmation',
   NewsPostSettings = 'newsPostSettings',
+  OpenGameLink = 'openGameLink',
   PostMatch = 'postMatch',
   PrivacyPolicy = 'privacyPolicy',
   PunishFromReport = 'punishFromReport',
@@ -433,6 +434,7 @@ type NewsPostSettingsDialogPayload = BaseDialogPayload<
     onApply: (settings: NewsPostSettingsValues) => void
   }
 >
+type OpenGameLinkDialogPayload = BaseDialogPayload<typeof DialogType.OpenGameLink>
 export type PostMatchDialogPayload = BaseDialogPayload<
   typeof DialogType.PostMatch,
   {
@@ -585,6 +587,7 @@ export type DialogPayload =
   | MatchmakingBannedDialogPayload
   | NewsPostDeleteConfirmationDialogPayload
   | NewsPostSettingsDialogPayload
+  | OpenGameLinkDialogPayload
   | PostMatchDialogPayload
   | PrivacyPolicyDialogPayload
   | PunishFromReportDialogPayload

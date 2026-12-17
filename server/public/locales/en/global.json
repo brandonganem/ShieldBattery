@@ -1578,6 +1578,13 @@
     "liveGames": {
       "title": "Live games"
     },
+    "openGameLink": {
+      "explainer": "Paste a ShieldBattery game link or game ID to view its results or watch its replay.",
+      "inputLabel": "Game link or ID",
+      "invalidInput": "Enter a valid ShieldBattery game link or ID.",
+      "submitAction": "Open game",
+      "title": "Open game link"
+    },
     "reporting": {
       "actionedNotification": "Action was taken against a player you reported. Thanks for helping keep the community fair.",
       "pointsRefundedNotification": "Ranked points you lost in a game have been refunded to you after the game was reviewed.",
@@ -2811,6 +2818,7 @@
         "folders": "Folders",
         "library": "Library",
         "newPlaylist": "New playlist",
+        "openGameLink": "Open game link",
         "playlistActions": "Playlist actions",
         "playlists": "Playlists"
       },

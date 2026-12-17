@@ -1561,6 +1561,13 @@
     "liveGames": {
       "title": "进行中的比赛"
     },
+    "openGameLink": {
+      "explainer": "粘贴 ShieldBattery 游戏链接或游戏 ID，即可查看游戏结果或观看录像。",
+      "inputLabel": "游戏链接或 ID",
+      "invalidInput": "请输入有效的 ShieldBattery 游戏链接或游戏 ID。",
+      "submitAction": "打开游戏",
+      "title": "打开游戏链接"
+    },
     "reporting": {
       "actionedNotification": "我们已对您举报的一名玩家采取了处理措施。感谢您帮助维护公平的社区环境。",
       "pointsRefundedNotification": "经过审核，您在一场对局中失去的排位积分已返还给您。",
@@ -2759,6 +2766,7 @@
         "folders": "文件夹",
         "library": "录像库",
         "newPlaylist": "新建播放列表",
+        "openGameLink": "打开游戏链接",
         "playlistActions": "播放列表操作",
         "playlists": "播放列表"
       },

@@ -35,11 +35,18 @@ export function getGameResultsUrl(gameId: string, asPostGame?: boolean, tab?: Re
  * Returns the URL of a game's results page that offers to watch its replay starting at
  * `timestampSeconds` of game time.
  */
-export function getGameReplayTimestampUrl(gameId: string, timestampSeconds: number) {
+export function getGameReplayTimestampUrl(
+  gameId: string,
+  timestampSeconds: number,
+  tab?: ResultsSubPage,
+) {
   const params = new URLSearchParams({
     [REPLAY_TIMESTAMP_PARAM]: formatReplayTimestamp(timestampSeconds),
   })
-  return urlPath`/games/${toRouteGameId(gameId)}?${params}`
+  const path = tab
+    ? getGameResultsUrl(gameId, false, tab)
+    : urlPath`/games/${toRouteGameId(gameId)}`
+  return path + urlPath`?${params}`
 }
 
 /**

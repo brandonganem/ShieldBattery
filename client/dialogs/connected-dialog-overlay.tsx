@@ -73,6 +73,9 @@ const ChatCommandHelpDialog = React.lazy(async () => ({
   default: (await import('../messaging/commands/chat-command-help-dialog')).ChatCommandHelpDialog,
 }))
 const DownloadDialog = React.lazy(() => import('../download/download-dialog'))
+const OpenGameLinkDialog = React.lazy(async () => ({
+  default: (await import('../games/open-game-link-dialog')).OpenGameLinkDialog,
+}))
 const ReportGameDialog = React.lazy(async () => ({
   default: (await import('../games/report-game-dialog')).ReportGameDialog,
 }))
@@ -329,6 +332,8 @@ function getDialog(dialogType: DialogType): {
       return { component: NewsPostDeleteConfirmation }
     case DialogType.NewsPostSettings:
       return { component: NewsPostSettingsDialog }
+    case DialogType.OpenGameLink:
+      return { component: OpenGameLinkDialog }
     case DialogType.PostMatch:
       return { component: PostMatchDialog }
     case DialogType.PrivacyPolicy:

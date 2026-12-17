@@ -35,6 +35,8 @@ import {
   ReplayLibraryStatus,
   ReplayPlaylist,
 } from '../../common/replays-library'
+import { openDialog } from '../dialogs/action-creators'
+import { DialogType } from '../dialogs/dialog-type'
 import { useContextMenu } from '../dom/use-context-menu'
 import {
   DayHeader,
@@ -345,6 +347,7 @@ const UnavailableIcon = styledWithAttrs(MaterialIcon, { icon: 'error', size: 40 
  */
 export function ReplayLibraryUnavailable() {
   const { t } = useTranslation()
+  const dispatch = useAppDispatch()
   return (
     <CenteredState>
       <UnavailableIcon />
@@ -357,6 +360,11 @@ export function ReplayLibraryUnavailable() {
           "Your replays couldn't be loaded right now. Restarting ShieldBattery usually fixes this.",
         )}
       </div>
+      <TextButton
+        label={t('replays.library.rail.openGameLink', 'Open game link')}
+        iconStart='link'
+        onClick={() => dispatch(openDialog({ type: DialogType.OpenGameLink }))}
+      />
     </CenteredState>
   )
 }
@@ -1651,8 +1659,7 @@ export function ReplayLibrary({ view }: ReplayLibraryProps) {
   }
 
   if (unavailable) {
-    // The whole feature depends on the main-process service, so when it's down there's nothing to
-    // filter or browse — replace the page with a plain explanation rather than dead chrome.
+    // The local library needs the main-process service, but opening a game link doesn't.
     return (
       <CenteredContentContainer $targetWidth={1280}>
         <PageColumn>

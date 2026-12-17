@@ -448,7 +448,7 @@ export interface ReplayLibraryRailProps {
   onSelectView: (view: LibraryView) => void
 }
 
-/** The left library rail: All replays/Bookmarked/Folders, and the user's playlists. */
+/** The left library rail: library views, game links, and the user's playlists. */
 export function ReplayLibraryRail({
   view,
   totalIndexed,
@@ -493,6 +493,13 @@ export function ReplayLibraryRail({
           selected={view.kind === 'folders'}
           collapsed={collapsed}
           onClick={() => onSelectView({ kind: 'folders' })}
+        />
+        <RailItem
+          icon='link'
+          label={t('replays.library.rail.openGameLink', 'Open game link')}
+          selected={false}
+          collapsed={collapsed}
+          onClick={() => dispatch(openDialog({ type: DialogType.OpenGameLink }))}
         />
       </RailSection>
 

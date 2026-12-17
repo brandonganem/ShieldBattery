@@ -1595,6 +1595,13 @@
     "liveGames": {
       "title": "Partidas en vivo"
     },
+    "openGameLink": {
+      "explainer": "Pega el enlace o el ID de una partida de ShieldBattery para ver los resultados o el replay.",
+      "inputLabel": "Enlace o ID de la partida",
+      "invalidInput": "Introduce un enlace o ID de partida válido de ShieldBattery.",
+      "submitAction": "Abrir partida",
+      "title": "Abrir enlace de partida"
+    },
     "reporting": {
       "actionedNotification": "Se tomaron medidas contra un jugador que reportaste. Gracias por ayudar a mantener la comunidad justa.",
       "pointsRefundedNotification": "Se te han devuelto los puntos de clasificación que perdiste en una partida que fue revisada.",
@@ -2863,6 +2870,7 @@
         "folders": "Carpetas",
         "library": "Biblioteca",
         "newPlaylist": "Nueva playlist",
+        "openGameLink": "Abrir enlace de partida",
         "playlistActions": "Acciones de la playlist",
         "playlists": "Playlists"
       },
