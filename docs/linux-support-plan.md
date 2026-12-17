@@ -33,6 +33,65 @@ Use one x86-64 Linux gaming PC, one Windows PC, two players with separate
 accounts and the same game patch. Start with the default 64-bit game. Use a
 private lobby, not ranked matchmaking, for the first runs.
 
+### Linux test commands
+
+These are experimental instructions for an x86-64 Linux desktop with Python
+3.9+ and [umu-launcher](https://github.com/Open-Wine-Components/umu-launcher)
+on `PATH`. Use a dedicated prefix, not a Steam-managed compatibility directory.
+If you have an existing UMU setup, reuse its prefix and Proton settings and
+skip the installers for applications you already have.
+
+For a fresh test, download the Windows installers from
+[Blizzard](https://www.blizzard.com/download/) and
+[ShieldBattery](https://shieldbattery.net/download). Run the following in a
+Linux terminal from the repository root, substituting the filenames you
+downloaded. UMU can download the runtime and GE-Proton on first use.
+
+```sh
+export WINEPREFIX="$HOME/Games/shieldbattery-test"
+export PROTONPATH=GE-Proton
+umu-run "$HOME/Downloads/Battle.net-Setup.exe"
+```
+
+Install StarCraft through Battle.net, start it once and exit both applications.
+Then install ShieldBattery in the same terminal and quit it before relaunching:
+
+```sh
+umu-run "$HOME/Downloads/ShieldBattery.latest.exe"
+python3 tools/linux/shieldbattery.py check
+python3 tools/linux/shieldbattery.py launch
+```
+
+Repeat the two `export` lines in a new terminal. `GE-Proton` tracks the
+latest release. For repeatable runs, record the actual version and set
+`PROTONPATH` to that installed version's directory (containing `proton`)
+on both runs. A runner name is passed to UMU to resolve at launch; `check`
+can verify local paths but not whether a named runner is available.
+
+`check` does not start UMU or modify the prefix. For an existing prefix it
+prints a Markdown worksheet, including any missing prerequisites, and exits
+nonzero if a check fails. To save it, redirect
+`check` output to a new file, e.g. `> "$HOME/shieldbattery-run-01.md"`.
+Fill in the manual results below; finding files does **not** establish that
+the client is compatible or that a match worked.
+
+Both commands accept `--prefix DIRECTORY` instead of `WINEPREFIX`. Use the
+directory containing `drive_c`. **Always set `PROTONPATH`**, even with
+`--prefix`, so UMU doesn't switch runners by default.
+The tool expects the default per-user install
+under `steamuser/AppData/Local/Programs/shieldbattery-app` and looks for
+StarCraft under either Program Files directory. For a custom game location,
+add `--starcraft "/path/to/StarCraft"` to both commands. This only selects
+the files to check; select that installation in ShieldBattery too if automatic
+detection fails. `launch` runs the installed client with `umu-run`, preserving
+the runner settings and returning its exit status.
+
+To test the tool without the game or Proton, run
+`python3 -B -m unittest discover -s tools/linux` on x86-64 Linux. These tests
+use a temporary prefix and a stand-in for UMU.
+
+### Playtest checklist
+
 1. **Isolate the game.** Create a clean Wine prefix (an isolated Windows
    environment) with `umu-launcher` and GE-Proton. Install Battle.net and
    StarCraft: Remastered from Blizzard and start the game normally. If that
