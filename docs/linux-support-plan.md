@@ -6,8 +6,11 @@ the official Windows releases of ShieldBattery and StarCraft: Remastered in one
 Proton environment. A native Linux launcher is a separate decision, not a
 prerequisite for playing.
 
-**Status, 16 December 2026:** Proposed community test plan. No cross-platform
-matches have been verified for this plan. The source baseline is
+**Status, 17 December 2026:** The Replay Library's **Open game link** dialog
+(milestone 1) and the optional [Linux runner](../tools/linux/README.md)
+(milestone 2) are implemented. The runner has offline tests, not live game
+validation. **Linux/Windows cross-play still needs hardware playtests.**
+The original source baseline is
 [b33f33aad](https://github.com/ShieldBattery/ShieldBattery/tree/b33f33aadafc28c3647fe256371736e70fd848de)
 (app version 12.5.4). Record the actual installed versions for each run.
 
@@ -41,29 +44,32 @@ on `PATH`. Use a dedicated prefix, not a Steam-managed compatibility directory.
 If you have an existing UMU setup, reuse its prefix and Proton settings and
 skip the installers for applications you already have.
 
-For a fresh test, download the Windows installers from
-[Blizzard](https://www.blizzard.com/download/) and
-[ShieldBattery](https://shieldbattery.net/download). Run the following in a
-Linux terminal from the repository root, substituting the filenames you
-downloaded. UMU can download the runtime and GE-Proton on first use.
+For a fresh test, download Battle.net for Windows from
+[Blizzard](https://www.blizzard.com/download/). Run the following in a
+Linux terminal from the repository root, substituting the file you downloaded.
+UMU can download the runtime and GE-Proton on first use. The helper runs
+Battle.net setup first, then downloads and installs the official Windows
+ShieldBattery client. Quit Battle.net if setup is waiting for it to exit.
 
 ```sh
-export WINEPREFIX="$HOME/Games/shieldbattery-test"
-export PROTONPATH=GE-Proton
-umu-run "$HOME/Downloads/Battle.net-Setup.exe"
+python3 tools/linux/shieldbattery.py install \
+  --prefix "$HOME/Games/shieldbattery-test" --proton GE-Proton \
+  --battlenet-installer "$HOME/Downloads/Battle.net-Setup.exe"
+python3 tools/linux/shieldbattery.py battlenet
 ```
 
 Install StarCraft through Battle.net, start it once and exit both applications.
-Then install ShieldBattery in the same terminal and quit it before relaunching:
+Then check the shared installation and launch the client:
 
 ```sh
-umu-run "$HOME/Downloads/ShieldBattery.latest.exe"
 python3 tools/linux/shieldbattery.py check
 python3 tools/linux/shieldbattery.py launch
 ```
 
-Repeat the two `export` lines in a new terminal. `GE-Proton` tracks the
-latest release. For repeatable runs, record the actual version and set
+`install` saves the settings by default. For an existing installation, use
+`configure --prefix DIRECTORY --proton RUNNER` instead. CLI flags take precedence
+over `WINEPREFIX`, `PROTONPATH` and `GAMEID`, then saved settings. `GE-Proton`
+tracks the latest release. For repeatable runs, record the actual version and set
 `PROTONPATH` to that installed version's directory (containing `proton`)
 on both runs. A runner name is passed to UMU to resolve at launch; `check`
 can verify local paths but not whether a named runner is available.
@@ -75,19 +81,18 @@ nonzero if a check fails. To save it, redirect
 Fill in the manual results below; finding files does **not** establish that
 the client is compatible or that a match worked.
 
-Both commands accept `--prefix DIRECTORY` instead of `WINEPREFIX`. Use the
-directory containing `drive_c`. **Always set `PROTONPATH`**, even with
-`--prefix`, so UMU doesn't switch runners by default.
-The tool expects the default per-user install
-under `steamuser/AppData/Local/Programs/shieldbattery-app` and looks for
-StarCraft under either Program Files directory. For a custom game location,
-add `--starcraft "/path/to/StarCraft"` to both commands. This only selects
-the files to check; select that installation in ShieldBattery too if automatic
-detection fails. `launch` runs the installed client with `umu-run`, preserving
-the runner settings and returning its exit status.
+The tool finds the production or staging client under `steamuser/AppData/Local/Programs`.
+It checks a custom `--starcraft` directory or saved game location first,
+then Battle.net's `product.db` and the two Program Files directories. It
+checks both game executables for a readable version and build 11026 or newer.
+Select the same installation inside ShieldBattery if automatic detection fails.
+`doctor` adds system information and redacted app/game log excerpts. Review
+them for other sensitive information before sharing. Both reports support
+`--json`. See the [runner guide](../tools/linux/README.md) for configuration,
+desktop integration and troubleshooting.
 
 To test the tool without the game or Proton, run
-`python3 -B -m unittest discover -s tools/linux` on x86-64 Linux. These tests
+`python3 -B -W error -m unittest discover -s tools/linux` on x86-64 Linux. These tests
 use a temporary prefix and a stand-in for UMU.
 
 ### Playtest checklist
@@ -159,21 +164,18 @@ retain the previous result as historical until the combination is retested.
 ## 3. Remove desktop friction independently
 
 [Issue #1920](https://github.com/ShieldBattery/ShieldBattery/issues/1920)
-describes browser links that don't reach the app on SteamOS. A small,
-cross-platform option is **Open game link** in the Replay Library, modeled on
-the [lobby join dialog](../client/lobbies/join-code-dialog.tsx).
+describes browser links that don't reach the app on SteamOS. The Replay
+Library now offers [Open game link](../client/games/open-game-link-dialog.tsx).
+Its [input parser](../client/games/game-link-input.ts) accepts recognized
+game URLs, supported app links or a short game ID and preserves replay
+timestamps. Test it separately from desktop handlers, including cancellation,
+malformed links and unavailable replays.
 
-Accept a ShieldBattery HTTPS game link from a recognized origin, a supported
-app deep link or the short ID shown in a game URL. Reuse the existing
-[game path parser](../common/games/game-url.ts) and
-[timestamp navigation](../client/games/ipc-handlers.ts). Reject malformed
-input and unrelated origins inline. Let the normal results page handle
-missing games and unavailable replays. Check timestamped links, cancellation
-and error handling on Windows and Linux.
-
-Consider a shortcut or installer helper only after the manual setup is
-repeatable. Keep it optional, reuse a user-selected prefix and preserve
-existing games and settings. Don't redistribute the game.
+The optional Linux `desktop-install` command creates a menu entry and XDG
+protocol and `.rep` associations. `open` translates local replay paths and
+supported HTTPS game/lobby URLs for the Windows client. Test browser links,
+file-manager launches and `desktop-uninstall` on each desktop. Confirm the
+existing prefix, games and settings remain intact.
 
 ## 4. Decide whether a native launcher is justified
 
