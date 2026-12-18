@@ -219,7 +219,8 @@ class LinuxLauncherTest(unittest.TestCase):
         self.runner = self.root / "umu-run"
         self.runner.write_text(f"#!{sys.executable}\n" + """
 import json, os, pathlib, sys
-keys = ("WINEPREFIX", "PROTONPATH", "GAMEID", "STORE", "MANGOHUD", "PROTON_ENABLE_WAYLAND", "MODE")
+keys = ("WINEPREFIX", "PROTONPATH", "PROTON_VERB", "GAMEID", "STORE", "MANGOHUD",
+        "PROTON_ENABLE_WAYLAND", "MODE")
 with open("invocations", "a") as file:
     print(json.dumps({"env": {k: os.getenv(k) for k in keys}, "args": sys.argv[1:]}), file=file)
 if os.getenv("INSTALL_CLIENT") and sys.argv[1].endswith("setup.exe"):
@@ -402,7 +403,8 @@ sys.exit(int(os.getenv("STATUS", "0")))
         self.assertEqual(run["args"], [str(self.client), "--foo", "a & b"])
         self.assertEqual(run["env"], {
             "WINEPREFIX": str(self.prefix), "PROTONPATH": str(self.proton), "GAMEID": "umu-test",
-            "STORE": "none", "MANGOHUD": "1", "PROTON_ENABLE_WAYLAND": "1", "MODE": "enabled",
+            "STORE": "none", "PROTON_VERB": "run", "MANGOHUD": "1", "PROTON_ENABLE_WAYLAND": "1",
+            "MODE": "enabled",
         })
 
     def test_battlenet_uses_same_prefix_without_game(self):
@@ -418,6 +420,7 @@ sys.exit(int(os.getenv("STATUS", "0")))
         self.invoke("battlenet", "--battlenet-exe", self.setup)
         self.assertEqual(self.runs()[0]["args"], [str(exe)])
         self.assertEqual(self.runs()[0]["env"]["WINEPREFIX"], str(self.prefix))
+        self.assertIsNone(self.runs()[0]["env"]["PROTON_VERB"])
         self.assertEqual(self.runs()[1]["args"], [str(self.setup)])
 
     def test_install_into_fresh_prefix_and_verify_result(self):
@@ -439,6 +442,7 @@ sys.exit(int(os.getenv("STATUS", "0")))
                     "--interactive", "--no-save-config")
         self.assertEqual([run["args"] for run in self.runs()], [[str(battle)], [str(self.setup)]])
         self.assertTrue(all(run["env"]["WINEPREFIX"] == str(self.prefix) for run in self.runs()))
+        self.assertTrue(all(run["env"]["PROTON_VERB"] is None for run in self.runs()))
         self.assertFalse(self.config.exists())
         self.assertEqual((self.game / "x86/StarCraft.exe").read_bytes(), pe())
 
@@ -480,6 +484,7 @@ sys.exit(int(os.getenv("STATUS", "0")))
                         installer.download(url, destination)
 
     def test_open_links_and_replays(self):
+        self.env["PROTON_VERB"] = "waitforexitandrun"
         inside = self.drive / "my game.ReP"
         outside = self.root / "game two.rep"
         inside.touch()
@@ -496,6 +501,7 @@ sys.exit(int(os.getenv("STATUS", "0")))
         ])
         self.invoke("open")
         self.assertEqual(self.runs()[1]["args"], [str(self.client)])
+        self.assertEqual([run["env"]["PROTON_VERB"] for run in self.runs()], ["run", "run"])
 
     def test_open_rejects_untrusted_or_invalid_targets(self):
         for target in (str(self.setup), "missing.rep", "file://remote/game.rep", "file:///%00.rep",
@@ -614,6 +620,7 @@ sys.exit(int(os.getenv("STATUS", "0")))
         replay = self.drive / "match.rep"
         replay.touch()
         command = self.invoke("open", "--dry-run", replay, GAME_LINK).stdout
+        self.assertIn("PROTON_VERB=run", command)
         self.assertIn(GAME_LINK, command)
         self.assertIn(r"C:\match.rep", command)
         self.invoke("doctor")

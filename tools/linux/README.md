@@ -57,6 +57,11 @@ The `sb` function is just shorthand for this shell session. You can run
   must explicitly select a runner by name or directory containing `proton`. `GE-Proton` follows
   the latest release; pin a local directory for repeatable tests. A name is resolved by UMU, not
   by `check`. `--game-id` (`GAMEID`) defaults to `umu-shieldbattery`; the runner sets `STORE=none`.
+- `launch` and `open` set `PROTON_VERB=run` so ShieldBattery can forward replays and links to
+  an existing client instead of waiting for it to quit. `install` and `battlenet` leave the
+  Proton verb unchanged. Pin a Proton directory to keep both launches on the same Wine build.
+  If `GE-Proton` updates while the client is running, quit ShieldBattery from the tray and
+  close other apps in that prefix before retrying. Different Wine versions may be incompatible.
 - Use `configure --starcraft "/path/to/StarCraft"` for a custom Linux game directory; pass
   `--starcraft ""` to clear it. Otherwise discovery tries Battle.net's `product.db` (C: and Z:),
   then both Program Files directories. This selects files to **check**, not a client setting.
@@ -96,6 +101,10 @@ Replay paths inside `drive_c` use C:, others use Wine's default Z: mapping of `/
 - If the client is missing, verify the prefix, channel and per-user installation under
   `steamuser/AppData/Local/Programs`. For runner failures, check `umu-run` on `PATH`, the
   configured Proton directory and `DISPLAY` or `WAYLAND_DISPLAY`.
+- If ShieldBattery fails to initialize while Battle.net is closing, wait for Battle.net to
+  exit fully before retrying. A zero exit status doesn't mean the client window loaded.
+- UMU can stay running after a successful handoff. Check the existing client window or look
+  for `Another instance was launched, handing off to this one` in `app.0.log` before retrying.
 - `doctor` summarizes the current `app.0.log` and `game.0.log`, masking the home directory,
   prefix and username. Review the report before sharing: other identifiers or private
   information may remain. Keep raw logs private.

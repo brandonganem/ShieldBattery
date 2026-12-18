@@ -137,7 +137,7 @@ def run_umu(
     exe: Path,
     args: list[str],
     dry_run: bool,
-    installing: bool = False,
+    action: str,
 ) -> int:
     env = {
         "WINEPREFIX": str(settings.prefix),
@@ -146,6 +146,10 @@ def run_umu(
         "STORE": "none",
     }
     command = ["umu-run", str(exe), *args]
+    if action in ("launch", "open"):
+        # UMU's default waits for wineserver to exit, blocking handoff to the running client.
+        env["PROTON_VERB"] = "run"
+    installing = action == "install"
     if not installing:
         if settings.gamemode:
             command.insert(0, "gamemoderun")
@@ -186,11 +190,11 @@ def install(args: argparse.Namespace, settings: Settings) -> int:
         if not args.dry_run:
             settings.prefix.mkdir(parents=True, exist_ok=True)
         if args.battlenet_installer:
-            status = run_umu(settings, args.battlenet_installer, [], args.dry_run, installing=True)
+            status = run_umu(settings, args.battlenet_installer, [], args.dry_run, args.action)
             if status:
                 return status
         flags = [] if args.interactive else ["/S"]
-        status = run_umu(settings, exe, flags, args.dry_run, installing=True)
+        status = run_umu(settings, exe, flags, args.dry_run, args.action)
         if status or args.dry_run:
             return status
     if not find_client(settings.prefix / "drive_c", settings.channel):
@@ -247,7 +251,7 @@ def execute(args: argparse.Namespace, extra: list[str]) -> int:
     if action == "battlenet":
         exe = find_battlenet(drive, args.battlenet_exe) if drive else None
         require("Battle.net.exe", bool(exe), "Install Battle.net or pass --battlenet-exe PATH.")
-        return run_umu(settings, exe, [], args.dry_run) if all(checks.values()) else 1
+        return run_umu(settings, exe, [], args.dry_run, action) if all(checks.values()) else 1
 
     client = find_client(drive, settings.channel) if drive else None
     require(CLIENTS[settings.channel][1], bool(client), "Run install or check --channel.")
@@ -280,7 +284,7 @@ def execute(args: argparse.Namespace, extra: list[str]) -> int:
         return 1
     if action == "open":
         extra = [desktop.open_target(target, drive) for target in args.targets]
-    return run_umu(settings, client, extra, args.dry_run)
+    return run_umu(settings, client, extra, args.dry_run, action)
 
 
 def parser_for_cli() -> argparse.ArgumentParser:
